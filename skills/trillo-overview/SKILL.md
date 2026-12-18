@@ -72,6 +72,8 @@ Tier 1 tool groups load on demand — call `discovery_list_groups`, then
   data); requires `deployStatus == "deployed"`.
 - **deploy** — push the app's metadata to Trillo AOS; returns a `taskId`,
   poll with `task_events` until done.
+- **app-metadata** — read/write the app's **access files**
+  (`app_metadata_get` / `app_metadata_put`); see §6.
 
 ## 4. Deploy status gates what works
 
@@ -90,9 +92,45 @@ deploy result) to refresh it.
 Claude Code authors apps in **dev** only. Promotion to production is a
 Trillo UI workflow, enforced server-side — don't attempt prod mutations.
 
+## 6. Access files (who may use what)
+
+An app may have **access files** in app-metadata `access/`:
+- `classes.json` — `{roles, defaultAppRole?, classes: {Name: {dataApi, acl: {appRole: [create|read|update|delete]}}}}`
+- `functions.json` — `{functions: {name: {role: guest|user|admin, allowedAppRoles?: [appRoles]}}}`
+- `agents.json` — `{agents: {name: {role, allowedAppRoles?}}}`
+
+Read them with `app_metadata_get({appId})` at the start of work. **An app
+without them uses its class / function / agent definitions — nothing below
+applies.**
+
+When the app **has** a kind's file, that file is the **whole list** for that
+kind: a class, function or agent it doesn't name is **refused** after deploy.
+So whenever you add, rename or remove an item of that kind, update its file
+in the same change (`app_metadata_get` → edit → `app_metadata_put`):
+- **Add** — add the item's entry. Ask the user which app roles get access; if
+  they don't say, propose the entry of the closest existing item (same kind,
+  similar purpose) and say so. Use only roles in `classes.json` `roles`
+  (never invent one, never add `user`/`guest` as app roles). Functions and
+  agents need a `role`: `user` for signed-in callers, `admin` for admin-only,
+  `guest` only for a deliberately public one.
+- **Rename** — rename the entry (same grants).
+- **Remove** — remove the entry.
+- In an app with `functions.json` / `agents.json`, set access **there**, not
+  in the function or agent spec — the file decides.
+
+`app_metadata_put` checks the files the way AOS reads them and refuses one
+AOS would refuse (`ACCESS_FILE_INVALID`, with the reason): fix it and retry.
+Changes take effect on the next deploy; the deploy log warns about any item
+still missing from a file.
+
+**Don't create access files** for an app that has none, and don't remove an
+app's files — moving an app onto (or off) access files is a separate,
+deliberate step the app team does on request, with a review before deploy.
+Platform files (`tcs-metadata`) are the platform team's: never edit them.
+
 ## Typical flow
 
 `app_list` → `app_select`/`app_create` → write `.trillo/session.json` → pull the
 app's artifacts to the local workspace (**workspace** skill) → author the
-spec/entities/functions (`md-crud`) → `deploy` → poll `task_events` → test
+spec/entities/functions (`md-crud`), keeping the access files in step (§6) → `deploy` → poll `task_events` → test
 (`activities`).

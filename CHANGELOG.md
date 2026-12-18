@@ -5,6 +5,50 @@ items before your next session so nothing surprises you.
 
 ---
 
+## 2026-12-18 — Access files (0.5.0)
+
+### New
+
+- **`app-metadata` tool group** — `app_metadata_get` / `app_metadata_put` read and write the
+  app's access files (app-metadata `access/classes.json`, `functions.json`, `agents.json`).
+  `app_metadata_put` checks the files the way AOS reads them and refuses one AOS would refuse
+  (`ACCESS_FILE_INVALID`). Changes take effect on the next deploy. Requires the Trillo AI server
+  release with these tools.
+
+### Changed
+
+- **Adding, renaming or removing an entity, function or agent** in an app that has access files
+  now updates the matching file in the same change (trillo-overview §6). An item the file
+  doesn't name is refused after deploy; the deploy log warns about any that are missing.
+- **Deploy** checks the access files cover every custom entity, function and agent first.
+- **Workspace** mirrors the access files under `app-metadata/access/`.
+- Apps without access files: no change.
+
+---
+
+## 2026-10-01 — Dev act-as-tenant + in-process `run_function`
+
+### New
+
+- **`aos_switch_tenant`** (activities group) — set a dev *active identity* per app: act as an
+  EXISTING real user in a tenant (`{appId, tenantId, userId}`), so subsequent `aos_call` /
+  `aos_token` act as that user without repeating the ids (they echo `actingAs`). Omit `userId`
+  to reset to the app-admin. Validates by minting (errors + does not switch if the tenant/user is
+  absent). Switches the **app tenant** you act as — never your Trillo AI developer identity.
+- **`aos_token` / `aos_call` gain `userId`** — mint AS a real tenant user (attribution to their
+  real identity + role) instead of the synthetic `_user_<role>`. `aos_call` with a `tenantId` and
+  no role now acts as that tenant's admin (previously it silently ran as tenant-0).
+
+### Behavior (read if you author functions)
+
+- **`ctx.run_function` runs in-process** now — no per-call HTTP hop, inherits identity/tenant — so
+  function orchestration / fan-outs no longer blow the 25s budget. From an **async** handler use
+  `await ctx.run_function_async(...)`. Kill-switch: `AOS_INPROCESS_RUN_FUNCTION=false`.
+
+> Takes effect once the tcs-ai, execution-pod, and `aos_toolkit` builds are deployed.
+
+---
+
 ## 2026-08-08 — New `scenario-to-a2ui` skill + skill-guidance fixes (plugin v0.4.0)
 
 ### New

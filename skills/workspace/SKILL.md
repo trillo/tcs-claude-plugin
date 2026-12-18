@@ -26,6 +26,7 @@ Trillo AI. **The DB is authoritative**; the local copy is a working mirror.
     agents/specs/<agentName>.json   # AgentM spec (content without code) — ALL kinds
     agents/tests/test_<agentName>.py  # local MockCtx tests for the handler (codeful/oneshot)
     agents/conftest.py              # `ctx` fixture for local agent tests
+    app-metadata/access/{classes,functions,agents}.json   # access files, if the app has them
     .sync.json                      # sync baseline — git-ignored, do not edit by hand
     .backups/<name>.<ts>            # pre-overwrite backups — git-ignored
 ```
@@ -41,6 +42,7 @@ Add `.trillo/<appId>/.sync.json` and `.trillo/<appId>/.backups/` to `.gitignore`
 | UIScenario | `md_get UIScenario` | `ui-scenario.json` |
 | ClassM | `md_list`/`md_get ClassM` | `entities/<name>.json`; `systemClasses` → `entities/_system/<name>.json` (read-only) |
 | FunctionM | `md_list`/`md_get FunctionM` | `functions/<functionName>.py` (= `content.code`) + `functions/specs/<functionName>.json` (= content minus `code`). **File name = `content.functionName`** (language-idiomatic: snake_case Python), NOT `name`. `name` is the camelCase linkage key used by `md_*` ops, the spec, and agents. |
+| Access files | `app_metadata_get` / `app_metadata_put` | `app-metadata/access/<kind>.json` (= the file's content). Only the files the app has; never create one locally (see **trillo-overview** §6). Baseline key `access/<kind>.json`; `app_metadata_get` has no `updatedAt`, so on resync compare content hashes instead. |
 | AgentM | `md_list`/`md_get AgentM` | `agents/specs/<name>.json` (= content minus `code`) + — for **codeful/oneshot** — `agents/<snake_name>.py` (= `content.code`; file = snake_case of `name`, holds `def handle(params)` + hooks). **codeless** agents have only the spec (no `.py` — they run the platform loop). Same `.py`+spec split as functions. *(New layout: previously `agents/<name>.json` at top level — sync now writes `agents/specs/`; move any existing top-level files there manually.)* |
 
 `.sync.json` records a baseline per artifact so we can tell what changed:
