@@ -188,6 +188,13 @@ no pod, no model (mirrors the functions step). codeless agents skip this (no cod
 - **Run:** `pytest agents/tests/test_<snake_name>.py` (offline). Fix the `.py`,
   re-run — seconds, no deploy.
 
+## Access files
+
+If the app has `access/agents.json` (`app_metadata_get`), every new, renamed
+or removed agent needs its entry updated in the same change — an agent the
+file doesn't name is refused after deploy, and its access is set in the file,
+not the spec. See **trillo-overview** §6.
+
 ## Add one / confirm
 
 Single agent: `step_guide({step:"Agents.add"})` (`AOSAddAgent`).

@@ -69,6 +69,14 @@ When the model already exists and the user wants one more, use
 `step_guide({step:"EntityModel.add"})` (the `AOSAddEntity` prompt) →
 `md_create ClassM`.
 
+## Access files
+
+If the app has `access/classes.json` (`app_metadata_get`), every new,
+renamed or removed **custom** entity needs its entry updated in the same
+change — an entity the file doesn't name is refused after deploy. Built-in
+entities are not listed unless the app narrows them. See **trillo-overview**
+§6 for the format and the rules.
+
 ## Confirm + hand off
 
 `app_status` → `EntityModel: COMPLETED`, `Functions: READY`. Summarize the

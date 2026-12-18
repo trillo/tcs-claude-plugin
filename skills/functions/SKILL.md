@@ -282,6 +282,13 @@ distinct axes: your authoring login vs. a tenant inside the deployed app).
 If the app needs seed/reference data, populate it with the AOS data tools
 **after deploy** (data tools are deploy-gated).
 
+## Access files
+
+If the app has `access/functions.json` (`app_metadata_get`), every new,
+renamed or removed function needs its entry updated in the same change — a
+function the file doesn't name is refused after deploy, and its access is set
+in the file, not the spec. See **trillo-overview** §6.
+
 ## Add one / confirm
 
 Single function: `step_guide({step:"Functions.add"})` (`AOSAddFunction`).

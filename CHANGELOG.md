@@ -5,6 +5,27 @@ items before your next session so nothing surprises you.
 
 ---
 
+## 2026-12-18 — Access files (0.5.0)
+
+### New
+
+- **`app-metadata` tool group** — `app_metadata_get` / `app_metadata_put` read and write the
+  app's access files (app-metadata `access/classes.json`, `functions.json`, `agents.json`).
+  `app_metadata_put` checks the files the way AOS reads them and refuses one AOS would refuse
+  (`ACCESS_FILE_INVALID`). Changes take effect on the next deploy. Requires the Trillo AI server
+  release with these tools.
+
+### Changed
+
+- **Adding, renaming or removing an entity, function or agent** in an app that has access files
+  now updates the matching file in the same change (trillo-overview §6). An item the file
+  doesn't name is refused after deploy; the deploy log warns about any that are missing.
+- **Deploy** checks the access files cover every custom entity, function and agent first.
+- **Workspace** mirrors the access files under `app-metadata/access/`.
+- Apps without access files: no change.
+
+---
+
 ## 2026-10-01 — Dev act-as-tenant + in-process `run_function`
 
 ### New
