@@ -5,6 +5,26 @@ items before your next session so nothing surprises you.
 
 ---
 
+## 2026-12-26 — Strict tool lists and agent tools (0.6.0)
+
+Requires an AOS release with `agent:` tools.
+
+### New
+
+- **`agent:<agentName>` in an agent's `tools`** — name the agents this one may hand work to, the
+  way `fn:<name>` names functions. Each is its own tool for the model.
+
+### Changed
+
+- **New agents set `strictTools: true`** and get only the tools they list; conversational agents
+  also set `memoryEnabled: true` to keep long-term memory. Existing agents don't change.
+- **Deploy** warns about an agent that doesn't set `strictTools`, and about an `agent:<name>` that
+  names no agent of the app.
+- ⚠️ **A handoff between agents is now checked**, also in existing apps: the user must be allowed
+  to run the second agent. Before, only the first agent was checked.
+
+---
+
 ## 2026-12-18 — Access files (0.5.0)
 
 ### New
