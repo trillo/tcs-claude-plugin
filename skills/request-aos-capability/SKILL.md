@@ -1,5 +1,5 @@
 ---
-description: File an AOS enhancement request when an app requirement needs a platform capability AOS doesn't support yet (webhooks, scheduled jobs, a specific integration, etc.). Use when you hit a Gap in the coverage map — confirm with the user, then file it.
+description: File an AOS enhancement request when an app requirement needs a platform capability AOS doesn't support yet (entity lifecycle hooks, in-app notifications, a specific integration, etc.). Use when you hit a Gap in the coverage map — confirm with the user, then file it.
 ---
 
 # Requesting a new AOS capability
@@ -17,7 +17,12 @@ candidate. Note the two dimensions:
 - the `aos_toolkit` (installed; version via `toolkit_status`) covers what a
   **function** can do from code (data/files/…).
 - the coverage map covers **platform/runtime** capabilities (triggers,
-  webhooks, integrations) — these are the ones a function can't just call.
+  webhooks, integrations) — many of these are set up by an app admin, not called
+  from a function.
+
+**Check before you call it a gap.** The map is maintained by hand and can lag
+behind the platform. Look in the installed toolkit and the AOS API reference
+first. Scheduled jobs and inbound webhooks, for example, are in place.
 
 ## Tell the user, then file
 

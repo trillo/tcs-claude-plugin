@@ -52,6 +52,42 @@ call on the installed `aos_toolkit` (now includes `ctx.llm`/`ctx.agent`). Don't 
    agent needs a function-tool that doesn't exist yet, add it via **functions**
    first.
 
+### Tools: list every tool the agent uses
+
+A new conversational agent (codeless or codeful) gets only the tools you list. Set these in its
+`content`:
+
+```json
+"strictTools": true,
+"memoryEnabled": true,
+"tools": ["fn:getOrders", "data_query", "agent:shippingAgent"]
+```
+
+- **`strictTools: true`** turns off what an agent otherwise gets without asking: the discovery
+  tools, `run_agent` / `run_function`, and `request_tool`. Always set it on a new agent. Deploy
+  warns about an agent that sets it neither way.
+- **`memoryEnabled: true`** keeps long-term memory (facts saved about a user and recalled in later
+  conversations), which strict mode would also turn off. Set it to `false` for an agent that
+  should not remember users. The current conversation's history is kept either way.
+- **`tools`** — list everything the agent needs:
+  - `fn:<functionName>` — a function of this app.
+  - `data_query`, `data_get`, … — data tools, only when the agent works on records directly.
+  - `agent:<agentName>` — another agent of this app it may hand work to. Exact names, no wildcards.
+    The model sees each one as its own tool, with that agent's description.
+  - `list_classes`, `describe_class`, `list_functions`, … — discovery tools, only for a general
+    assistant that has to find out what the app contains.
+  - `run_agent` lets the agent call **any** agent of the app. Prefer `agent:<name>`.
+- The prompt `step_guide` returns says the built-in tools are always available and that
+  `call_agent` routes to other agents. For a strict agent this section wins: list them, and use
+  `agent:<name>`.
+- **oneshot** agents run without tools or memory: leave these settings out.
+- **Existing agents:** don't add `strictTools` on an unrelated edit. When the user asks for it,
+  first add the discovery, delegation and data tools the agent relies on to its list.
+
+A handoff is checked like a direct call: the user must be allowed to run the second agent
+(`access/agents.json`, or its `role` + `allowedAppRoles`). An agent the user may not run is not
+offered as a tool.
+
 ### Writing hardened codeful agents (runtime control)
 
 For any codeful agent that performs writes, enforces confirmations, needs an exact
@@ -110,28 +146,26 @@ functions — an agent acts through **two** channels, so derive from both:
   - **data tools** (`data_get`/`data_list`/`data_query`/`data_create`/`data_update`/
     `data_delete`, or the `data_*` glob) → `{ "op": "<read|create|update|delete>",
     "className": "…" }` for **each class the agent operates on** (from its spec /
-    instructions). read = get/list/query/count/exists; create; update = update/upsert;
-    delete.
+    instructions). read = get/list/query/count/exists; create; update; upsert = **both**
+    create and update (an upsert that inserts needs create, one that updates needs
+    update); delete.
   - **platform tools** (`email`, `sms`, `file_*`, `knowledge_*`, `drive_*`, …) →
     `{ "method": "POST", "path": "/api/v2.0/…" }`, the endpoint the tool maps to
     (in the installed `aos_toolkit` source).
 - **The handler's `ctx.*` calls** (codeful / oneshot only) — same rules as a function:
   data → `{op, className}`, platform → `{method, path}`.
 
-**Do NOT list:** `fn:*` / function-name tools and `run_agent` — invoking a
+**Do NOT list:** `fn:*` / function-name tools, `agent:*` tools and `run_agent` — invoking a
 function/agent is ambient, and the callee runs under its *own* manifest; discovery
 tools (`list_classes`, `describe_class`); and `ctx.llm` / `ctx.agent` / `ctx.memory` /
 `ctx.task` / `ctx.telemetry` (the agent runtime + the ambient task-log + OTel-emit
 primitives). De-dupe the combined list.
 
-> **In-app sub-agent delegation is `run_agent`, and it's ambient.** The runtime
-> supplies `run_agent(agentName, query)` (or `ctx.run_agent(name, params)` in code)
-> for delegating to another agent **in this app**, so never bind it in `tools` or
-> `capabilities` — binding it is silently ignored and the mistake only shows up in
-> the task-event trace. Note `call_agent` is a **different** tool, for an
+> **Handing work to another agent in this app:** list it in `tools` as `agent:<agentName>`,
+> or call `ctx.run_agent(name, params)` in a handler. Neither goes in `capabilities`.
+> Note `call_agent` is a **different** tool, for an
 > **external / cross-app** agent (`run_* = same app, in-process; call_* = external`)
-> — don't reach for `call_agent` for in-app routing, and don't list either in
-> `capabilities`.
+> — don't reach for `call_agent` for in-app routing.
 
 **Logging/progress:** in a codeful/oneshot handler use `ctx.task.log("…")`
 (`.info/.warn/.error`) — console + a durable `TaskEvent` on the turn's task, **auto-tagged
@@ -178,9 +212,8 @@ no pod, no model (mirrors the functions step). codeless agents skip this (no cod
 
 > **Orchestrator → specialist routing** ("chief of staff" — one front-door agent routes a
 > user's query to the right specialist by intent, single thread). Very common once an app
-> spans domains. Two ways: a **codeless** orchestrator whose instructions list the roster
-> (specialists + purpose) and let the LLM call `run_agent(agentName, query)` autonomously
-> (the default), or a **codeful** orchestrator that classifies intent and routes in code via
+> spans domains. Two ways: a **codeless** orchestrator that lists its specialists in `tools`
+> as `agent:<name>` and lets the LLM pick one (the default; its instructions say when to use each), or a **codeful** orchestrator that classifies intent and routes in code via
 > `ctx.run_agent(name, params)`. Make specialists **codeful** so they keep their own context
 > across turns. Full guide (fetch the **Agents** reference):
 > `https://api.trillo.ai/trillo-ai-docs/content/04-developer-guide/04-agents.md` →
