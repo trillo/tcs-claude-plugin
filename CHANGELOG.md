@@ -22,6 +22,9 @@ Requires an AOS release with `agent:` tools.
   names no agent of the app.
 - ⚠️ **A handoff between agents is now checked**, also in existing apps: the user must be allowed
   to run the second agent. Before, only the first agent was checked.
+- ⚠️ **An upsert needs both the create and the update grant** in a function's or agent's
+  capabilities (Permitted APIs). The functions and agents skills now write both for
+  `ctx.data.upsert` and `data_upsert`; a function that lists only `update` is refused by AOS.
 
 ---
 
