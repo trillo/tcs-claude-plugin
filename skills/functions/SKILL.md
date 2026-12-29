@@ -137,7 +137,8 @@ Claude Code knows the calls; a heuristic can't). Two entry shapes:
 
 - **Data** — each `ctx.data.<op>("ClassName", …)` → `{ "op": "<read|create|update|
   delete>", "className": "ClassName" }`. Map: get/list/query/count/exists → `read`;
-  create → `create`; update/upsert → `update`; delete/soft-delete → `delete`. One
+  create → `create`; update → `update`; upsert → **both** `create` and `update`;
+  delete/soft-delete → `delete`. One
   entry per (op, class). **List every data class the code touches** — there is no
   ambient data for function code.
 - **Platform** — `ctx.email` / `ctx.sms` / `ctx.files` / `ctx.um` / `ctx.audit` /

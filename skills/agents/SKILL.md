@@ -146,8 +146,9 @@ functions — an agent acts through **two** channels, so derive from both:
   - **data tools** (`data_get`/`data_list`/`data_query`/`data_create`/`data_update`/
     `data_delete`, or the `data_*` glob) → `{ "op": "<read|create|update|delete>",
     "className": "…" }` for **each class the agent operates on** (from its spec /
-    instructions). read = get/list/query/count/exists; create; update = update/upsert;
-    delete.
+    instructions). read = get/list/query/count/exists; create; update; upsert = **both**
+    create and update (an upsert that inserts needs create, one that updates needs
+    update); delete.
   - **platform tools** (`email`, `sms`, `file_*`, `knowledge_*`, `drive_*`, …) →
     `{ "method": "POST", "path": "/api/v2.0/…" }`, the endpoint the tool maps to
     (in the installed `aos_toolkit` source).
